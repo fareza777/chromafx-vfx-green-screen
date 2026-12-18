@@ -8,12 +8,13 @@ import * as T from 'three'
 // the last pass so sparks and filaments can light adjacent pixels.
 export function createFilm(renderer){
   const half=renderer.extensions?.has('EXT_color_buffer_float')||false
-  const target=(depthBuffer=false)=>new T.WebGLRenderTarget(1,1,{
-    type:half?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer,stencilBuffer:false,
+  const target=(depthBuffer=false,useFloat=half)=>new T.WebGLRenderTarget(1,1,{
+    type:useFloat?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer,stencilBuffer:false,
     minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false
   })
-  const frame=target(true),levels=Array.from({length:4},()=>target())
+  const frame=target(true,half),levels=Array.from({length:4},()=>target(false,half))
   frame.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
+  const fastFrame=target(true,false),fastLevels=[target(false,false),target(false,false)]
   const dims=new T.Vector2(),cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
@@ -79,32 +80,34 @@ export function createFilm(renderer){
         uv-=d*impact*.013*exp(-16.*abs(r-.26));
       }
       vec3 farField=economy>.5?texture2D(m4,uv).rgb:wide(m4,uv,14.);
-      if(hot>.001){
+      if(economy<.5 && hot>.001){
         float magnitude=clamp(dot(farField,vec3(1.,.5,.15)),0.,1.);
         vec2 p=uv*vec2(49.,22.)-vec2(.73,3.8)*phase;
         vec2 v=vec2(noise(p),noise(p*1.9+21.33))-.5;
         uv+=v*.006*hot*magnitude;
       }
-      vec4 front=reconstruct(uv,texture2D(image,uv));
+      vec4 front=economy>.5?texture2D(image,uv):reconstruct(uv,texture2D(image,uv));
       vec3 light=front.rgb;
-      if(mode<.5 && fringe>.001){
+      if(economy<.5 && mode<.5 && fringe>.001){
         vec2 shift=(uv-.5)*inv*fringe*10.;
         light.rb=mix(light.rb,vec2(texture2D(image,uv+shift).r,texture2D(image,uv-shift).b),.73);
       }
-      if(mode>.5 && mode<1.5 && softness>.001){
+      if(economy<.5 && mode>.5 && mode<1.5 && softness>.001){
         vec3 softLight=wide(image,uv,1.3+1.5*softness);
         light=mix(light,softLight,softness*.63);
       }
-      if(hot>.001){
+      if(economy<.5 && hot>.001){
         vec2 dx=vec2(inv.x*.94,0.),dy=vec2(0.,inv.y*.94);
         vec3 soft=(texture2D(image,uv+dx).rgb+texture2D(image,uv-dx).rgb+
                    texture2D(image,uv+dy).rgb+texture2D(image,uv-dy).rgb)*.25;
         float variance=abs(soft.r-light.r);
         light=mix(light,soft,.39*smoothstep(.02,.38,farField.r)*(1.-smoothstep(.7,1.8,variance)));
       }
-      vec3 halo=economy>.5?.21*texture2D(m1,uv).rgb+.29*farField:.108*wide(m1,uv,1.45)+.11*wide(m2,uv,3.1)+.127*wide(m3,uv,6.45)+.152*farField;
-      light=depthLens(uv,light,farField);
-      halo+=scatter(uv,farField);
+      vec3 halo=economy>.5?.26*texture2D(m1,uv).rgb+.34*farField:.108*wide(m1,uv,1.45)+.11*wide(m2,uv,3.1)+.127*wide(m3,uv,6.45)+.152*farField;
+      if(economy<.5){
+        light=depthLens(uv,light,farField);
+        halo+=scatter(uv,farField);
+      }
       halo*=glare*(1.+.42*impact);
       // Preserve focus at the optical axis. Sample only the outer frame
       // during pursuit, leaving the charged core and the tip sharply defined.
@@ -180,35 +183,38 @@ export function createFilm(renderer){
   function draw(scene,camera,t,s,alpha=false,impact=0,rush=0,chromaBg=null){
     renderer.getDrawingBufferSize(dims)
     const w=dims.x,h=dims.y
-    frame.setSize(w,h)
-    renderer.setRenderTarget(frame)
+    const eco=s.quality==='eco'||s.quality==='mobile'
+    const activeFrame=eco?fastFrame:frame
+    const activeLevels=eco?fastLevels:levels
+    activeFrame.setSize(w,h)
+    renderer.setRenderTarget(activeFrame)
     renderer.render(scene,camera)
-    let prev=frame
+    let prev=activeFrame
     const flat=s.style==='cartoon'||s.style==='toon',ink=s.style==='ink'
     const illustrated=flat||ink
     quad.material=illustrated?inkReduce:down
-    const eco=s.quality==='eco'
-    const passes=flat?1:ink?(eco?2:3):eco?2:4
+    const passes=flat?1:eco?2:ink?3:4
     for(let i=0;i<passes;i++){
-      const level=levels[i]
-      const step=flat?4:2
+      const level=activeLevels[i]
+      const step=flat?4:eco?(i===0?4:2):2
       level.setSize(Math.max(1,Math.floor(prev.width/step)),Math.max(1,Math.floor(prev.height/step)))
       down.uniforms.image.value=prev.texture
       const spread=ink?.72:1
       down.uniforms.inv.value.set(spread/prev.width,spread/prev.height)
-      down.uniforms.threshold.value=i===0?(half?.64:.52):0
+      down.uniforms.threshold.value=i===0?(half&&!eco?.64:.50):0
       renderer.setRenderTarget(level)
       renderer.render(quad,cam)
       prev=level
     }
     const a=final.uniforms
+    a.image.value=activeFrame.texture
     a.inv.value.set(1/w,1/h);a.exposure.value=s.exposure??1;a.glare.value=s.bloom??.75
     a.economy.value=+eco
     a.planes.value.set(camera.near,camera.far,Math.max(3,Math.hypot(camera.position.x,camera.position.y-2.25,camera.position.z)))
     a.resolve.value=s.resolve??.94
     a.air.value=s.air??.65
     a.lensBlur.value=s.lensBlur??.74
-    for(let i=0;i<4;i++)a['m'+(i+1)].value=levels[Math.min(i,passes-1)].texture
+    for(let i=0;i<4;i++)a['m'+(i+1)].value=activeLevels[Math.min(i,passes-1)].texture
     a.mode.value=ink?4:flat?3:({natural:1,stylized:2})[s.style]||0
     const fiery=s.element==='Fire'||s.kind==='pyre'||[412,446,86,127,181,182,203,991].includes(s.id)||s.cat===8||['burst','flame','meteor'].includes(s.kind)||s.mods?.includes('flame')
     a.hot.value=s.kind==='bastion'||s.shieldMode==='still'?0:(fiery?1:.22)*(s.heat??1)
@@ -243,7 +249,7 @@ export function createFilm(renderer){
     renderer.render(quad,cam)
   }
   function dispose(){
-    for(const obj of [geo,frame,...levels,down,inkReduce,final,cartoon,inkPass])obj.dispose()
+    for(const obj of [geo,frame,...levels,fastFrame,...fastLevels,down,inkReduce,final,cartoon,inkPass])obj.dispose()
   }
   return {draw,dispose}
 }

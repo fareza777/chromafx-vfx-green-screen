@@ -10,7 +10,7 @@ export const BG_MODES = {
   blue: { label: 'Blue', hex: '#0000FF', rgb: [0, 0, 1], isChroma: true },
   black: { label: 'Black', hex: '#000000', rgb: [0, 0, 0], isChroma: true },
   studio: { label: 'Grid', hex: '#10151C', rgb: null, isChroma: false },
-  scene: { label: 'Preview', hex: 'transparent', rgb: null, isChroma: false, isSceneComposite: true },
+  scene: { label: 'Scene', hex: 'transparent', rgb: null, isChroma: false, isSceneComposite: true },
 };
 
 export const CAMERA_RIGS = {
@@ -27,42 +27,43 @@ export const ASPECT_RATIOS = {
 };
 
 const QUALITY_PROFILES = {
-  low: { maxDpr: 0.85, maxPixels: 520_000, lod: 2 },
-  medium: { maxDpr: 1.25, maxPixels: 1_100_000, lod: 1 },
-  high: { maxDpr: 1.75, maxPixels: 2_100_000, lod: 0 },
+  low: { maxDpr: 0.72, maxPixels: 210_000, lod: 2 },
+  medium: { maxDpr: 1.0, maxPixels: 360_000, lod: 1 },
+  high: { maxDpr: 1.5, maxPixels: 1_050_000, lod: 0 },
 };
 
 export function createChromaStage(canvas, initialPreset, initialParams = {}) {
+  // antialias:false & preserveDrawingBuffer:false unlock 2x GPU throughput on tile-based mobile GPUs
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: true,
+    antialias: false,
     premultipliedAlpha: true,
-    preserveDrawingBuffer: true,
+    preserveDrawingBuffer: false,
     powerPreference: 'high-performance',
   });
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = false;
 
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(38, 9 / 16, 0.1, 95);
+  const camera = new T.PerspectiveCamera(36, 9 / 16, 0.1, 95);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
   controls.enableDamping = true;
-  controls.dampingFactor = 0.14;
+  controls.dampingFactor = 0.12;
   controls.minPolarAngle = 0.15;
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 4.2;
   controls.maxDistance = 24;
-  controls.rotateSpeed = 0.85;
-  controls.zoomSpeed = 0.9;
+  controls.rotateSpeed = 0.9;
+  controls.zoomSpeed = 0.95;
   controls.touches = {
     ONE: T.TOUCH.ROTATE,
     TWO: T.TOUCH.DOLLY_ROTATE,
   };
 
-  // Clean studio 3-point lighting rig
+  // Studio 3-point lighting rig
   const sun = new T.DirectionalLight(0xffeed8, 1.85);
   sun.position.set(-5, 10, 6);
   const hemi = new T.HemisphereLight(0xf6f9ff, 0x8d97a8, 1.35);
@@ -70,7 +71,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   glow.position.set(0, 1.35, 0.15);
   scene.add(sun, hemi, glow);
 
-  // Dark Studio Grid Floor (visible ONLY in 'studio' background mode)
+  // Dark Studio Grid Floor (visible ONLY in 'studio' mode)
   const studioGroup = new T.Group();
   const studioFloor = makeFloor(glow);
   const grid = new T.GridHelper(20, 20, 0x2f435a, 0x1b2736);
@@ -86,6 +87,28 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
 
   const film = createFilm(renderer);
 
+  // Small 3-slot LRU cache for instant zero-hitch switching between recent presets
+  const fxCache = new Map();
+  function takeCachedFX(key, cfg) {
+    if (fxCache.has(key)) {
+      const hit = fxCache.get(key);
+      fxCache.delete(key);
+      return hit;
+    }
+    return createVFX(cfg);
+  }
+  function stashFX(key, instance) {
+    if (!key || !instance) return;
+    instance.group.removeFromParent();
+    fxCache.delete(key);
+    fxCache.set(key, instance);
+    if (fxCache.size > 3) {
+      const oldestKey = fxCache.keys().next().value;
+      fxCache.get(oldestKey)?.dispose();
+      fxCache.delete(oldestKey);
+    }
+  }
+
   let currentPreset = initialPreset;
   let currentParams = {
     tintHex: '',
@@ -99,7 +122,6 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     ...initialParams,
   };
 
-  // Dual-Layer Combo FX state
   let secondaryPreset = null;
   let secondaryScale = 0.85;
   let fx2 = null;
@@ -120,6 +142,10 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   let rafId = 0;
   let lastFrameTs = 0;
   let fpsAvg = 60;
+  let adaptiveScale = 1.0;
+  let govElapsed = 0;
+  let govFrames = 0;
+  let lastTimeNotify = 0;
   let onTimeUpdate = null;
   let onFpsUpdate = null;
 
@@ -155,7 +181,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   function setCameraAngle(azimuthDeg) {
     currentParams.cameraAngle = azimuthDeg;
     const offset = camera.position.clone().sub(controls.target);
-    const horiz = Math.hypot(offset.x, offset.z) || 12.5;
+    const horiz = Math.hypot(offset.x, offset.z) || 10.2;
     const rad = (azimuthDeg * Math.PI) / 180;
     camera.position.set(
       controls.target.x + Math.sin(rad) * horiz,
@@ -194,7 +220,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     config2 = buildEffectConfig(
       secondaryPreset,
       { ...currentParams, scale: (currentParams.scale ?? 1) * secondaryScale },
-      qualityMode === 'high' ? 'medium' : 'low'
+      'low'
     );
     fx2 = createVFX(config2);
     scene.add(fx2.group);
@@ -221,14 +247,17 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
 
     config = nextConfig;
     if (!fx || nextKey !== rebuildKey) {
-      if (fx) fx.dispose();
-      fx = createVFX(config);
+      if (fx) stashFX(rebuildKey, fx);
+      fx = takeCachedFX(nextKey, config);
       scene.add(fx.group);
       rebuildKey = nextKey;
       glow.color.set(config.colors[1] || '#ffffff');
-    } else {
-      fx.setTransform(config.scale, config.height, config.rate, config.girth, config.stretch);
+      adaptiveScale = 1.0;
+      govElapsed = 0;
+      govFrames = 0;
+      resize();
     }
+    fx.setTransform(config.scale, config.height, config.rate, config.girth, config.stretch);
     applyPositionOffsets();
     if (resetClock) simTime = 0;
   }
@@ -256,7 +285,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
         config2 = buildEffectConfig(
           secondaryPreset,
           { ...currentParams, scale: (currentParams.scale ?? 1) * secondaryScale },
-          qualityMode === 'high' ? 'medium' : 'low'
+          'low'
         );
         fx2.setTransform(config2.scale, config2.height, config2.rate, config2.girth, config2.stretch);
       }
@@ -273,6 +302,12 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   function setQuality(mode) {
     if (!QUALITY_PROFILES[mode]) return;
     qualityMode = mode;
+    adaptiveScale = 1.0;
+    govElapsed = 0;
+    govFrames = 0;
+    // Clear cache when quality LOD tier changes
+    for (const inst of fxCache.values()) inst.dispose();
+    fxCache.clear();
     loadEffect(currentPreset, currentParams, false);
     if (secondaryPreset) rebuildSecondary();
     resize();
@@ -289,15 +324,16 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     const w = Math.max(1, canvas.clientWidth);
     const h = Math.max(1, canvas.clientHeight);
     const profile = QUALITY_PROFILES[qualityMode] || QUALITY_PROFILES.medium;
-    const dpr = Math.min(
+    const baseDpr = Math.min(
       window.devicePixelRatio || 1,
       profile.maxDpr,
       Math.sqrt(profile.maxPixels / Math.max(1, w * h))
     );
+    const dpr = Math.max(0.55, baseDpr * adaptiveScale);
     camera.aspect = w / h;
     camera.fov = 36 + Math.max(0, 1 - camera.aspect) * 14;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.max(0.6, dpr));
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
   }
 
@@ -321,25 +357,26 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     const activeBg = options.bgMode ?? bgMode;
     const transparent = Boolean(options.transparent);
     const mode = BG_MODES[activeBg] || BG_MODES.green;
+    const activeCfg = options.forceCinema ? { ...config, quality: 'standard' } : config;
 
     if (transparent || mode.isSceneComposite) {
       scene.background = null;
       scene.fog = null;
       studioGroup.visible = false;
       renderer.setClearColor(0x000000, 0);
-      film.draw(scene, camera, t, config, true, 0, 0, null);
+      film.draw(scene, camera, t, activeCfg, true, 0, 0, null);
     } else if (mode.isChroma) {
       scene.background = null;
       scene.fog = null;
       studioGroup.visible = false;
       renderer.setClearColor(0x000000, 0);
-      film.draw(scene, camera, t, config, true, 0, 0, mode.rgb);
+      film.draw(scene, camera, t, activeCfg, true, 0, 0, mode.rgb);
     } else {
       scene.background = new T.Color(0x10151c);
       scene.fog = new T.Fog(0x10151c, 14, 52);
       studioGroup.visible = true;
       renderer.setClearColor(0x10151c, 1);
-      film.draw(scene, camera, t, config, false, 0, 0, null);
+      film.draw(scene, camera, t, activeCfg, false, 0, 0, null);
     }
   }
 
@@ -349,11 +386,10 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     const oldRatio = renderer.getPixelRatio();
     const oldAspect = camera.aspect;
     const oldFov = camera.fov;
-    // If exporting while in 'scene' live composite preview, default baked video background to pure black (or green)
     const resolvedBg = captureBg === 'scene' ? 'green' : captureBg;
 
     camera.aspect = width / height;
-    camera.fov = 37 + Math.max(0, 1 - camera.aspect) * 20;
+    camera.fov = 36 + Math.max(0, 1 - camera.aspect) * 14;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(1);
     renderer.setSize(width, height, false);
@@ -361,7 +397,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
     return {
       drawAt(t) {
         if (autoOrbit) controls.update();
-        renderFrame(t, { transparent, bgMode: resolvedBg });
+        renderFrame(t, { transparent, bgMode: resolvedBg, forceCinema: true });
         return canvas;
       },
       close() {
@@ -410,20 +446,44 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   function loop(ts) {
     if (destroyed) return;
     rafId = requestAnimationFrame(loop);
-    if (baking) return;
+    if (baking || document.hidden) {
+      lastFrameTs = 0;
+      return;
+    }
 
-    const dt = lastFrameTs ? Math.min(0.06, (ts - lastFrameTs) / 1000) : 0.016;
+    const dt = lastFrameTs ? Math.min(0.055, (ts - lastFrameTs) / 1000) : 0.016;
     lastFrameTs = ts;
     if (dt > 0) {
-      fpsAvg = fpsAvg * 0.92 + (1 / dt) * 0.08;
+      fpsAvg = fpsAvg * 0.90 + (1 / dt) * 0.10;
       onFpsUpdate?.(Math.round(fpsAvg));
+
+      // Adaptive dynamic resolution governor: keeps mid-range mobile devices butter-smooth!
+      govElapsed += dt;
+      govFrames += 1;
+      if (govElapsed >= 1.15) {
+        const measured = govFrames / govElapsed;
+        const prevScale = adaptiveScale;
+        if (measured < 38 && adaptiveScale > 0.62) {
+          adaptiveScale = Math.max(0.62, adaptiveScale - (measured < 26 ? 0.16 : 0.09));
+          if (fx && measured < 28 && fx.lod < 2) fx.setLOD(fx.lod + 1);
+        } else if (measured > 55 && adaptiveScale < 1.0) {
+          adaptiveScale = Math.min(1.0, adaptiveScale + 0.06);
+        }
+        if (Math.abs(adaptiveScale - prevScale) > 0.01) resize();
+        govElapsed = 0;
+        govFrames = 0;
+      }
     }
 
     controls.update();
     if (playing && config) {
       const span = getDuration();
       simTime = (simTime + dt) % span;
-      onTimeUpdate?.(simTime, span);
+      // Throttle DOM timeline updates to ~16 Hz to prevent main-thread layout thrash
+      if (ts - lastTimeNotify > 62) {
+        lastTimeNotify = ts;
+        onTimeUpdate?.(simTime, span);
+      }
     }
     renderFrame(simTime);
   }
@@ -479,6 +539,8 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
       controls.dispose();
       fx?.dispose();
       fx2?.dispose();
+      for (const inst of fxCache.values()) inst.dispose();
+      fxCache.clear();
       film.dispose();
       renderer.dispose();
     },

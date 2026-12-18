@@ -1,4 +1,4 @@
-import { PRESET_CATEGORIES, filterPresets, getPresetById } from '../catalog/curatedPresets.js';
+import { CURATED_PRESETS, PRESET_CATEGORIES, filterPresets, getPresetById } from '../catalog/curatedPresets.js';
 import { ASPECT_RATIOS, BG_MODES, CAMERA_RIGS, createChromaStage } from '../engine/chromaStage.js';
 import { exportPngFrame, exportSpriteSheet, exportVideoClip } from '../engine/exportEngine.js';
 import { getState, updateState } from '../app/state.js';
@@ -74,15 +74,19 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
           </div>
         </div>
 
-        <!-- Floating Top Capsule Header -->
+        <!-- Floating Top Capsule Header with 1-Tap Prev/Next VFX Stepper -->
         <header class="hud-top-overlay">
-          <button type="button" class="floating-brand-chip" data-open-presets-quick title="Switch VFX Preset">
-            <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
-            <div class="floating-brand-text">
-              <span class="floating-brand-title" data-active-name>${initialPreset.title}</span>
-              <span class="floating-brand-sub">Switch VFX ▾</span>
-            </div>
-          </button>
+          <div class="brand-stepper-wrap">
+            <button type="button" class="stepper-arrow-btn" data-prev-fx aria-label="Previous VFX">‹</button>
+            <button type="button" class="floating-brand-chip" data-open-presets-quick title="Switch VFX Preset">
+              <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
+              <div class="floating-brand-text">
+                <span class="floating-brand-title" data-active-name>${initialPreset.title}</span>
+                <span class="floating-brand-sub">Switch VFX ▾</span>
+              </div>
+            </button>
+            <button type="button" class="stepper-arrow-btn" data-next-fx aria-label="Next VFX">›</button>
+          </div>
 
           <div class="hud-top-right">
             <button type="button" class="credit-chip" data-open-pro title="HD Credits & Remove Ads"></button>
@@ -168,7 +172,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         <div class="dock-tabs">
           <button type="button" class="sheet-tab" data-tab="presets">Presets</button>
           <button type="button" class="sheet-tab" data-tab="customize">Studio</button>
-          <button type="button" class="sheet-tab" data-tab="combo">Combo</button>
+          <button type="button" class="sheet-tab" data-tab="combo">Combo<span class="combo-pip" data-combo-pip style="display:none;">+2</span></button>
           <button type="button" class="sheet-tab export-cta" data-tab="export">Export</button>
         </div>
       </nav>
@@ -185,6 +189,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   const drawerTitleEl = container.querySelector('[data-drawer-title]');
   const sheetBody = container.querySelector('[data-sheet-body]');
   const activeNameEl = container.querySelector('[data-active-name]');
+  const comboPipEl = container.querySelector('[data-combo-pip]');
   const creditChip = container.querySelector('[data-open-pro]');
   const dailyDot = container.querySelector('[data-daily-dot]');
   const playBtn = container.querySelector('[data-toggle-play]');
@@ -291,6 +296,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     const cur = stage.getPreset();
     const sec = stage.getSecondaryPreset();
     activeNameEl.textContent = sec ? `${cur.title} + ${sec.title}` : cur.title;
+    if (comboPipEl) comboPipEl.style.display = sec ? 'inline-flex' : 'none';
 
     const isFav = s.favoriteIds.includes(cur.id);
     favBtn.classList.toggle('fav-on', isFav);
@@ -879,6 +885,39 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       const key = tab.dataset.tab;
       setDrawerTab(openTab === key ? null : key);
     });
+  });
+
+  function stepPreset(delta) {
+    const curId = stage.getPreset().id;
+    const idx = CURATED_PRESETS.findIndex((p) => p.id === curId);
+    const nextIdx = (idx + delta + CURATED_PRESETS.length) % CURATED_PRESETS.length;
+    playTactileClick();
+    triggerHaptic('light');
+    selectPreset(CURATED_PRESETS[nextIdx]);
+  }
+
+  container.querySelector('[data-prev-fx]').addEventListener('click', () => stepPreset(-1));
+  container.querySelector('[data-next-fx]').addEventListener('click', () => stepPreset(1));
+
+  // Double-tap canvas to smoothly reset camera angle
+  let lastCanvasTap = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary) return;
+    const now = performance.now();
+    if (now - lastCanvasTap < 280) {
+      stage.setAutoOrbit(false);
+      stage.resetCamera(0);
+      showToast('Camera reset', 1200);
+    }
+    lastCanvasTap = now;
+  });
+
+  // Swipe down on drawer header to collapse smoothly
+  const drawerHeaderEl = container.querySelector('.drawer-header');
+  let dragStartY = 0;
+  drawerHeaderEl.addEventListener('pointerdown', (e) => { dragStartY = e.clientY; });
+  drawerHeaderEl.addEventListener('pointerup', (e) => {
+    if (e.clientY - dragStartY > 36) setDrawerTab(null);
   });
 
   container.querySelector('[data-open-presets-quick]').addEventListener('click', () => {

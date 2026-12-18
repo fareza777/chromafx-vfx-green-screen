@@ -43,7 +43,7 @@ export function buildEffectConfig(preset, params = {}, qualityMode = 'medium') {
   const tintStrength = Number(params.tintStrength ?? 0);
 
   const colors = applyColorTint(preset.colors, tintHex, tintStrength);
-  const isEco = qualityMode === 'low';
+  const qualityTag = qualityMode === 'low' ? 'eco' : qualityMode === 'medium' ? 'mobile' : 'standard';
   const lod = qualityMode === 'low' ? 2 : qualityMode === 'medium' ? 1 : 0;
 
   return {
@@ -51,7 +51,7 @@ export function buildEffectConfig(preset, params = {}, qualityMode = 'medium') {
     short: preset.title,
     colors,
     style: 'cinematic',
-    quality: isEco ? 'eco' : 'standard',
+    quality: qualityTag,
     lod,
     seed: preset.seed ?? preset.id,
     main: true,

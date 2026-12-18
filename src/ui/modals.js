@@ -15,7 +15,7 @@ import {
 import { openStoreRatePage, shareAppLink, triggerHaptic } from '../app/native.js';
 import { playTactileClick } from '../app/sfx.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 const APACHE_NOTICE_TEXT = `ChromaFX — VFX Green Screen: 3D Overlay
 Published by F7 Developer
