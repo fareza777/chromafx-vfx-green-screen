@@ -1,4 +1,6 @@
 node_modules/
+remotion-promo/node_modules/
+remotion-promo/tmp_frames/
 dist/
 .DS_Store
 *.log

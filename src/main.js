@@ -44,13 +44,17 @@ async function boot() {
     SplashScreen.hide().catch(() => {});
   }
 
-  // Dual Sequential Splash Screens: (1) ChromaFX -> (2) F7 Developer (silent)
-  await runDualSplash(root);
+  const isCaptureMode = typeof location !== 'undefined' && location.search.includes('capture=1');
 
-  // First-run 3-step visual onboarding
-  if (!getState().onboardingDone) {
-    await showOnboarding(root);
-    updateState({ onboardingDone: true, lastActiveAt: Date.now() }, true);
+  if (!isCaptureMode) {
+    // Dual Sequential Splash Screens: (1) ChromaFX -> (2) F7 Developer (silent)
+    await runDualSplash(root);
+
+    // First-run 3-step visual onboarding
+    if (!getState().onboardingDone) {
+      await showOnboarding(root);
+      updateState({ onboardingDone: true, lastActiveAt: Date.now() }, true);
+    }
   }
 
   // Mount 1-screen Tactile Hardware Studio
@@ -58,6 +62,9 @@ async function boot() {
     onThemeChange: applyTheme,
     onReplayOnboarding: () => showOnboarding(root),
   });
+  if (isCaptureMode) {
+    window.__chromaStudio = studio;
+  }
 
   // Initialize AdMob (policy-compliant Banner + preloads)
   initMonetization();
