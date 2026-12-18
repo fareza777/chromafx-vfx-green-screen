@@ -14,10 +14,10 @@ export const BG_MODES = {
 };
 
 export const CAMERA_RIGS = {
-  hero: { label: 'Hero', pos: [0, 4.6, 13.4], target: [0, 2.35, 0] },
-  front: { label: 'Front', pos: [0, 2.5, 12.2], target: [0, 2.2, 0] },
-  low: { label: 'Low', pos: [0, 1.15, 11.4], target: [0, 2.8, 0] },
-  top: { label: 'Top', pos: [0, 14.5, 4.2], target: [0, 1.2, 0] },
+  hero: { label: 'Hero', pos: [0, 3.8, 10.2], target: [0, 2.25, 0] },
+  front: { label: 'Front', pos: [0, 2.35, 9.4], target: [0, 2.15, 0] },
+  low: { label: 'Low', pos: [0, 1.05, 8.9], target: [0, 2.65, 0] },
+  top: { label: 'Top', pos: [0, 12.2, 3.4], target: [0, 1.2, 0] },
 };
 
 export const ASPECT_RATIOS = {
@@ -53,8 +53,8 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
   controls.dampingFactor = 0.14;
   controls.minPolarAngle = 0.15;
   controls.maxPolarAngle = Math.PI * 0.49;
-  controls.minDistance = 5.2;
-  controls.maxDistance = 26;
+  controls.minDistance = 4.2;
+  controls.maxDistance = 24;
   controls.rotateSpeed = 0.85;
   controls.zoomSpeed = 0.9;
   controls.touches = {
@@ -295,7 +295,7 @@ export function createChromaStage(canvas, initialPreset, initialParams = {}) {
       Math.sqrt(profile.maxPixels / Math.max(1, w * h))
     );
     camera.aspect = w / h;
-    camera.fov = 37 + Math.max(0, 1 - camera.aspect) * 20;
+    camera.fov = 36 + Math.max(0, 1 - camera.aspect) * 14;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.max(0.6, dpr));
     renderer.setSize(w, h, false);

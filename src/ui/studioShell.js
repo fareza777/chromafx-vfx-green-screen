@@ -24,7 +24,6 @@ const CATEGORY_ICONS = {
   particles: './gui/icon_cat_particles.png',
 };
 
-// Curated Dual-Layer Combo Secondary FX quick-picks (all audited clean IDs)
 const COMBO_LAYER_PICKS = [
   { id: 70, tag: 'Sparks', label: 'Shower of Sparks' },
   { id: 209, tag: 'Sparks', label: 'Anvil Sparks' },
@@ -50,115 +49,152 @@ const TINT_SWATCHES = [
   { label: 'Gold', hex: '#FFD166' },
 ];
 
+const DRAWER_TITLES = {
+  presets: '3D VFX Presets (96)',
+  customize: 'Studio & Camera Rig',
+  combo: 'Dual-Layer Combo FX',
+  export: 'Export to Gallery',
+};
+
 export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   const initialState = getState();
   const initialPreset = getPresetById(initialState.lastPresetId);
 
   container.innerHTML = `
-    <div class="studio-shell">
-      <header class="studio-topbar">
-        <div class="brand-pill">
-          <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
-          <div class="brand-meta">
-            <span class="brand-name">CHROMAFX</span>
-            <span class="brand-active-fx" data-active-name>${initialPreset.title}</span>
-          </div>
-        </div>
-        <div class="topbar-actions">
-          <button type="button" class="credit-chip" data-open-pro title="HD Credits & Remove Ads"></button>
-          <button type="button" class="icon-btn" data-open-rewards aria-label="Daily Rewards" title="Daily Rewards">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-            <span class="badge-dot" data-daily-dot style="display:none;"></span>
-          </button>
-          <button type="button" class="icon-btn" data-open-ach aria-label="Achievements" title="Achievements">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-          </button>
-          <button type="button" class="icon-btn" data-open-settings aria-label="Settings" title="Settings">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-        </div>
-      </header>
-
-      <main class="stage-well" data-stage-well>
-        <div class="stage-hud-top">
-          <div class="seg-group" data-aspect-group>
-            <button type="button" class="seg-btn" data-aspect="9:16">9:16</button>
-            <button type="button" class="seg-btn" data-aspect="16:9">16:9</button>
-            <button type="button" class="seg-btn" data-aspect="1:1">1:1</button>
-          </div>
-          <div class="stage-mini-tools">
-            <button type="button" class="stage-pill-btn" data-replay-fx title="Replay / Trigger FX">⚡</button>
-            <button type="button" class="stage-pill-btn" data-toggle-guides title="Safe Frame Guides">⊞</button>
-            <button type="button" class="stage-pill-btn" data-toggle-play title="Play / Pause">⏸</button>
-            <button type="button" class="stage-pill-btn" data-toggle-fav title="Favorite">♥</button>
-          </div>
-        </div>
-
-        <div class="stage-canvas-zone" data-canvas-zone>
-          <div class="canvas-bezel-wrap">
-            <div class="canvas-bezel-overlay" aria-hidden="true"></div>
-            <div class="canvas-frame" data-canvas-frame>
-              <canvas data-vfx-canvas></canvas>
-              <div class="safe-guides-overlay" data-safe-guides>
-                <div class="safe-guides-crosshair"></div>
-              </div>
+    <div class="studio-shell" data-studio-shell>
+      <main class="hero-stage" data-hero-stage>
+        <!-- Full-Screen Hero 3D VFX Canvas with Slim Blender-Baked Bezel -->
+        <div class="canvas-bezel-wrap">
+          <div class="canvas-bezel-overlay" aria-hidden="true"></div>
+          <div class="canvas-frame" data-canvas-frame>
+            <canvas data-vfx-canvas></canvas>
+            <div class="safe-guides-overlay" data-safe-guides>
+              <div class="safe-guides-crosshair"></div>
             </div>
           </div>
         </div>
 
-        <div class="timeline-strip">
-          <span class="fps-pill" data-fps-pill>60 FPS</span>
-          <input type="range" class="baked-fader" min="0" max="1" step="0.004" value="0" data-timeline-scrub aria-label="Timeline scrubber" />
-          <span class="timeline-readout" data-time-readout>0.0 / 4.6s</span>
+        <!-- Floating Top Capsule Header -->
+        <header class="hud-top-overlay">
+          <button type="button" class="floating-brand-chip" data-open-presets-quick title="Switch VFX Preset">
+            <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
+            <div class="floating-brand-text">
+              <span class="floating-brand-title" data-active-name>${initialPreset.title}</span>
+              <span class="floating-brand-sub">Switch VFX ▾</span>
+            </div>
+          </button>
+
+          <div class="hud-top-right">
+            <button type="button" class="credit-chip" data-open-pro title="HD Credits & Remove Ads"></button>
+            <button type="button" class="hud-circle-btn" data-open-rewards aria-label="Daily Rewards" title="Daily Rewards">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              <span class="badge-dot" data-daily-dot style="display:none;"></span>
+            </button>
+            <button type="button" class="hud-circle-btn" data-open-settings aria-label="Settings" title="Settings & Achievements">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Floating Aspect Ratio Capsule -->
+        <div class="hud-aspect-pill" data-aspect-group>
+          <button type="button" class="seg-btn" data-aspect="9:16">9:16</button>
+          <button type="button" class="seg-btn" data-aspect="16:9">16:9</button>
+          <button type="button" class="seg-btn" data-aspect="1:1">1:1</button>
         </div>
 
-        <div class="bg-switcher-bar" data-bg-bar>
-          <button type="button" class="bg-chip" data-bg="green">
-            <span class="bg-swatch" style="background:#00FF00;"></span>Green
+        <!-- Slim Right-Edge Quick Studio Rail (Crisp Monochrome SVGs) -->
+        <div class="hud-right-rail">
+          <button type="button" class="hud-circle-btn" data-replay-fx aria-label="Replay FX" title="Replay / Trigger FX">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </button>
-          <button type="button" class="bg-chip" data-bg="blue">
-            <span class="bg-swatch" style="background:#0000FF;"></span>Blue
+          <button type="button" class="hud-circle-btn" data-toggle-play aria-label="Play or Pause" title="Play / Pause">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           </button>
-          <button type="button" class="bg-chip" data-bg="black">
-            <span class="bg-swatch" style="background:#000000;"></span>Black
+          <button type="button" class="hud-circle-btn" data-toggle-guides aria-label="Safe Guides" title="Safe Frame Guides">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
           </button>
-          <button type="button" class="bg-chip" data-bg="studio">
-            <span class="bg-swatch studio"></span>Grid
+          <button type="button" class="hud-circle-btn" data-toggle-fav aria-label="Favorite" title="Favorite">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
-          <button type="button" class="bg-chip" data-bg="scene">
-            <span class="bg-swatch scene"></span>Preview
+          <button type="button" class="hud-circle-btn" data-open-ach aria-label="Achievements" title="Achievements">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
           </button>
+          <button type="button" class="hud-circle-btn" data-toggle-clean aria-label="Clean Fullscreen" title="Clean Fullscreen Preview">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <!-- Floating Bottom Timeline + 1-Tap Background Switcher -->
+        <div class="hud-bottom-controls">
+          <div class="timeline-capsule">
+            <span class="fps-pill" data-fps-pill>60 FPS</span>
+            <input type="range" class="baked-fader" min="0" max="1" step="0.004" value="0" data-timeline-scrub aria-label="Timeline scrubber" />
+            <span class="timeline-readout" data-time-readout>0.0 / 4.6s</span>
+          </div>
+
+          <div class="bg-switcher-bar" data-bg-bar>
+            <button type="button" class="bg-chip" data-bg="green">
+              <span class="bg-swatch" style="background:#00FF00;"></span>Green
+            </button>
+            <button type="button" class="bg-chip" data-bg="blue">
+              <span class="bg-swatch" style="background:#0000FF;"></span>Blue
+            </button>
+            <button type="button" class="bg-chip" data-bg="black">
+              <span class="bg-swatch" style="background:#000000;"></span>Black
+            </button>
+            <button type="button" class="bg-chip" data-bg="studio">
+              <span class="bg-swatch studio"></span>Grid
+            </button>
+            <button type="button" class="bg-chip" data-bg="scene">
+              <span class="bg-swatch scene"></span>Scene
+            </button>
+          </div>
         </div>
       </main>
 
-      <section class="bottom-sheet baked-sheet">
-        <div class="sheet-tabs" role="tablist">
-          <button type="button" class="sheet-tab active" data-tab="presets">Presets</button>
-          <button type="button" class="sheet-tab" data-tab="customize">Studio</button>
-          <button type="button" class="sheet-tab" data-tab="combo">Combo</button>
-          <button type="button" class="sheet-tab" data-tab="export">Export</button>
+      <!-- Collapsible Blender-Baked Slide-Up Drawer -->
+      <div class="drawer-scrim" data-drawer-scrim></div>
+      <section class="studio-drawer baked-sheet" data-studio-drawer aria-hidden="true">
+        <div class="drawer-header">
+          <span class="drawer-title" data-drawer-title>3D VFX Presets</span>
+          <button type="button" class="drawer-done-btn" data-drawer-close>Done ✕</button>
         </div>
         <div class="sheet-body" data-sheet-body></div>
       </section>
+
+      <!-- Slim Blender-Baked Bottom Action Dock (Always Visible — Keeps VFX Huge!) -->
+      <nav class="bottom-dock" aria-label="Studio tools">
+        <div class="dock-tabs">
+          <button type="button" class="sheet-tab" data-tab="presets">Presets</button>
+          <button type="button" class="sheet-tab" data-tab="customize">Studio</button>
+          <button type="button" class="sheet-tab" data-tab="combo">Combo</button>
+          <button type="button" class="sheet-tab export-cta" data-tab="export">Export</button>
+        </div>
+      </nav>
     </div>
   `;
 
-  const canvasZone = container.querySelector('[data-canvas-zone]');
+  const shellEl = container.querySelector('[data-studio-shell]');
+  const heroStage = container.querySelector('[data-hero-stage]');
   const canvasFrame = container.querySelector('[data-canvas-frame]');
   const canvas = container.querySelector('[data-vfx-canvas]');
   const safeGuidesEl = container.querySelector('[data-safe-guides]');
+  const drawerEl = container.querySelector('[data-studio-drawer]');
+  const drawerScrim = container.querySelector('[data-drawer-scrim]');
+  const drawerTitleEl = container.querySelector('[data-drawer-title]');
   const sheetBody = container.querySelector('[data-sheet-body]');
   const activeNameEl = container.querySelector('[data-active-name]');
   const creditChip = container.querySelector('[data-open-pro]');
   const dailyDot = container.querySelector('[data-daily-dot]');
   const playBtn = container.querySelector('[data-toggle-play]');
   const guidesBtn = container.querySelector('[data-toggle-guides]');
+  const cleanBtn = container.querySelector('[data-toggle-clean]');
   const favBtn = container.querySelector('[data-toggle-fav]');
   const timelineScrub = container.querySelector('[data-timeline-scrub]');
   const timeReadout = container.querySelector('[data-time-readout]');
   const fpsPill = container.querySelector('[data-fps-pill]');
 
-  // Create live WebGL 2 Stage
   const stage = createChromaStage(canvas, initialPreset, {
     tintHex: '',
     tintStrength: 0,
@@ -173,15 +209,16 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   stage.setBackground(initialState.bgMode);
   stage.setAspect(initialState.aspectMode);
 
-  // Local UI controller state
-  let activeTab = 'presets';
+  // Drawer starts CLOSED so the 3D VFX is full-screen hero immediately!
+  let openTab = null; // null | 'presets' | 'customize' | 'combo' | 'export'
   let browseCategory = 'all';
-  let browseMode = 'catalog'; // 'catalog' | 'favorites' | 'saved'
+  let browseMode = 'catalog';
   let searchQuery = '';
   let exportHd = false;
-  let exportDurationSec = 0; // 0 = Full Loop, 3 = 3s, 5 = 5s
+  let exportDurationSec = 0;
   let pngTransparent = true;
   let guidesVisible = false;
+  let cleanView = false;
   let scrubbing = false;
   let exporting = false;
   let lastSavedExport = null;
@@ -203,17 +240,22 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   });
 
   function fitCanvasFrame() {
-    const zoneW = Math.max(120, canvasZone.clientWidth - 26);
-    const zoneH = Math.max(115, canvasZone.clientHeight - 20);
-    const ratio = (ASPECT_RATIOS[stage.getAspect()] || ASPECT_RATIOS['9:16']).ratio;
-    let w = zoneW;
+    // Maximize the 3D VFX viewport across the FULL hero stage!
+    const availW = Math.max(180, heroStage.clientWidth - 16);
+    const availH = Math.max(240, heroStage.clientHeight - 16);
+    const aspectKey = stage.getAspect();
+    const ratio = (ASPECT_RATIOS[aspectKey] || ASPECT_RATIOS['9:16']).ratio;
+
+    let w = availW;
     let h = w / ratio;
-    if (h > zoneH) {
-      h = zoneH;
+    if (h > availH) {
+      h = availH;
       w = h * ratio;
     }
+
     canvasFrame.style.width = `${Math.round(w)}px`;
     canvasFrame.style.height = `${Math.round(h)}px`;
+
     const bgMode = stage.getBackground();
     const bgInfo = BG_MODES[bgMode] || BG_MODES.green;
     canvasFrame.classList.toggle('scene-composite', Boolean(bgInfo.isSceneComposite));
@@ -221,11 +263,29 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     stage.resize();
   }
 
+  function setDrawerTab(tabOrNull) {
+    openTab = tabOrNull;
+    const isOpen = Boolean(openTab);
+    drawerEl.classList.toggle('open', isOpen);
+    drawerScrim.classList.toggle('open', isOpen);
+    drawerEl.setAttribute('aria-hidden', String(!isOpen));
+
+    container.querySelectorAll('[data-tab]').forEach((btn) => {
+      const key = btn.dataset.tab;
+      btn.classList.toggle('active', key === openTab);
+    });
+
+    if (isOpen) {
+      drawerTitleEl.textContent = DRAWER_TITLES[openTab] || 'Studio';
+      renderSheet();
+    }
+  }
+
   function refreshTopChrome() {
     const s = getState();
     const pro = isProUnlocked();
     creditChip.className = `credit-chip ${pro ? 'pro' : ''}`;
-    creditChip.textContent = pro ? 'PRO · ∞ HD' : `★ ${s.hdCredits} HD`;
+    creditChip.textContent = pro ? 'PRO · ∞' : `★ ${s.hdCredits} HD`;
     dailyDot.style.display = canClaimDailyReward() ? 'block' : 'none';
 
     const cur = stage.getPreset();
@@ -234,7 +294,9 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
     const isFav = s.favoriteIds.includes(cur.id);
     favBtn.classList.toggle('fav-on', isFav);
-    favBtn.textContent = isFav ? '♥' : '♡';
+    favBtn.innerHTML = isFav
+      ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+      : `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
 
     container.querySelectorAll('[data-aspect]').forEach((b) => {
       b.classList.toggle('active', b.dataset.aspect === stage.getAspect());
@@ -261,7 +323,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     }
     updateState({ lastPresetId: preset.id });
     refreshTopChrome();
-    if (activeTab === 'presets') renderSheet();
+    if (openTab === 'presets') renderPresetsTab();
   }
 
   function renderPresetsTab() {
@@ -359,7 +421,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
   function renderSavedCustomCards(items) {
     if (!items.length) {
-      return `<p class="justified" style="color:var(--text-secondary);font-size:14.5px;padding:14px 6px;">No custom recipes saved yet. Open the Studio tab to tune tint, camera rig, speed, and scale, then tap Save Custom Recipe.</p>`;
+      return `<p class="justified" style="color:var(--text-secondary);font-size:14.5px;padding:14px 6px;">No custom recipes saved yet. Open the Studio tab to tune tint, camera rig, speed, and scale, then tap Save Recipe.</p>`;
     }
     return `
       <div class="preset-grid">
@@ -400,7 +462,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         </div>
 
         <div class="tint-row">
-          <span style="font-family:var(--font-display);font-size:14px;font-weight:800;">Color Tint</span>
+          <span style="font-family:var(--font-display);font-size:14.5px;font-weight:800;">Color Tint</span>
           <div class="tint-swatches">
             ${TINT_SWATCHES.map((sw) => `
               <button
@@ -427,7 +489,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
         <div class="slider-row">
           <div class="slider-head"><span>Effect Scale</span><span class="slider-val" data-val-scale>${Math.round(p.scale * 100)}%</span></div>
-          <input type="range" class="baked-fader" min="0.45" max="2.0" step="0.05" value="${p.scale}" data-slider="scale" />
+          <input type="range" class="baked-fader" min="0.45" max="2.2" step="0.05" value="${p.scale}" data-slider="scale" />
         </div>
 
         <div class="slider-row">
@@ -529,7 +591,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         <div class="combo-banner">
           <div style="min-width:0;">
             <strong style="font-family:var(--font-display);font-size:15px;display:block;">Dual-Layer Combo FX</strong>
-            <span style="font-size:13px;color:var(--text-secondary);">
+            <span style="font-size:13.5px;color:var(--text-secondary);">
               ${sec ? `Layer 2 Active: <strong>${sec.title}</strong>` : 'Stack a 2nd 3D VFX layer on top of your main effect!'}
             </span>
           </div>
@@ -658,7 +720,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       showToast(err?.message || 'Export failed. Try PNG or Lower GPU Quality.', 3400);
     } finally {
       exporting = false;
-      renderExportTab();
+      if (openTab === 'export') renderExportTab();
     }
   }
 
@@ -714,7 +776,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
         ${exporting ? `
           <div class="progress-box">
-            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:14px;font-weight:800;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:14.5px;font-weight:800;">
               <span data-exp-label>${initMsg || 'Exporting…'}</span>
             </div>
             <div class="progress-track"><div class="progress-fill" data-exp-fill style="width:${Math.round(initProgress * 100)}%;"></div></div>
@@ -787,20 +849,20 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   }
 
   function renderSheet() {
-    container.querySelectorAll('[data-tab]').forEach((t) => {
-      t.classList.toggle('active', t.dataset.tab === activeTab);
-    });
-    if (activeTab === 'presets') renderPresetsTab();
-    else if (activeTab === 'customize') renderCustomizeTab();
-    else if (activeTab === 'combo') renderComboTab();
-    else renderExportTab();
+    if (openTab === 'presets') renderPresetsTab();
+    else if (openTab === 'customize') renderCustomizeTab();
+    else if (openTab === 'combo') renderComboTab();
+    else if (openTab === 'export') renderExportTab();
   }
+
+  const ICON_PLAY = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+  const ICON_PAUSE = `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
 
   // Timeline Scrubber Events
   timelineScrub.addEventListener('pointerdown', () => {
     scrubbing = true;
     stage.setPlaying(false);
-    playBtn.textContent = '▶';
+    playBtn.innerHTML = ICON_PLAY;
   });
   timelineScrub.addEventListener('input', () => {
     stage.scrubTo(Number(timelineScrub.value));
@@ -809,13 +871,29 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     scrubbing = false;
   });
 
-  // Top & Floating Stage Controls
+  // Bottom Dock Tabs (toggle drawer open/closed cleanly!)
   container.querySelectorAll('[data-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       playTactileClick();
-      activeTab = tab.dataset.tab;
-      renderSheet();
+      triggerHaptic('light');
+      const key = tab.dataset.tab;
+      setDrawerTab(openTab === key ? null : key);
     });
+  });
+
+  container.querySelector('[data-open-presets-quick]').addEventListener('click', () => {
+    playTactileClick();
+    setDrawerTab(openTab === 'presets' ? null : 'presets');
+  });
+
+  container.querySelector('[data-drawer-close]').addEventListener('click', () => {
+    playTactileClick();
+    setDrawerTab(null);
+  });
+
+  drawerScrim.addEventListener('click', () => {
+    playTactileClick();
+    setDrawerTab(null);
   });
 
   container.querySelectorAll('[data-aspect]').forEach((btn) => {
@@ -827,7 +905,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       updateState({ aspectMode: aspect });
       fitCanvasFrame();
       refreshTopChrome();
-      if (activeTab === 'export') renderExportTab();
+      if (openTab === 'export') renderExportTab();
     });
   });
 
@@ -840,7 +918,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       updateState({ bgMode: bg });
       fitCanvasFrame();
       refreshTopChrome();
-      if (activeTab === 'export') renderExportTab();
+      if (openTab === 'export') renderExportTab();
     });
   });
 
@@ -848,7 +926,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     playTactileClick('confirm');
     triggerHaptic('light');
     stage.triggerReplay();
-    playBtn.textContent = '⏸';
+    playBtn.innerHTML = ICON_PAUSE;
   });
 
   guidesBtn.addEventListener('click', () => {
@@ -858,11 +936,20 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     safeGuidesEl.classList.toggle('visible', guidesVisible);
   });
 
+  cleanBtn.addEventListener('click', () => {
+    playTactileClick();
+    cleanView = !cleanView;
+    if (cleanView) setDrawerTab(null);
+    shellEl.classList.toggle('clean-view', cleanView);
+    cleanBtn.classList.toggle('active', cleanView);
+    if (cleanView) showToast('Clean Full-Screen Preview — tap ◎ to restore HUD', 2000);
+  });
+
   playBtn.addEventListener('click', () => {
     playTactileClick();
     const next = !stage.isPlaying();
     stage.setPlaying(next);
-    playBtn.textContent = next ? '⏸' : '▶';
+    playBtn.innerHTML = next ? ICON_PAUSE : ICON_PLAY;
   });
 
   favBtn.addEventListener('click', () => {
@@ -874,36 +961,40 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     const favoriteIds = exists ? s.favoriteIds.filter((id) => id !== curId) : [curId, ...s.favoriteIds];
     updateState({ favoriteIds }, true);
     refreshTopChrome();
-    if (activeTab === 'presets' && browseMode === 'favorites') renderPresetsTab();
+    if (openTab === 'presets' && browseMode === 'favorites') renderPresetsTab();
   });
 
   creditChip.addEventListener('click', () => {
     playTactileClick();
+    setDrawerTab(null);
     openRemoveAdsModal({
       onStateRefresh: () => {
         refreshTopChrome();
-        if (activeTab === 'export') renderExportTab();
+        if (openTab === 'export') renderExportTab();
       },
     });
   });
 
   container.querySelector('[data-open-rewards]').addEventListener('click', () => {
     playTactileClick();
+    setDrawerTab(null);
     openRewardsModal({
       onStateRefresh: () => {
         refreshTopChrome();
-        if (activeTab === 'export') renderExportTab();
+        if (openTab === 'export') renderExportTab();
       },
     });
   });
 
   container.querySelector('[data-open-ach]').addEventListener('click', () => {
     playTactileClick();
+    setDrawerTab(null);
     openAchievementsModal();
   });
 
   container.querySelector('[data-open-settings]').addEventListener('click', () => {
     playTactileClick();
+    setDrawerTab(null);
     openSettingsModal({
       onThemeChange,
       onQualityChange: (q) => {
@@ -913,18 +1004,17 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       onReplayOnboarding,
       onStateRefresh: () => {
         refreshTopChrome();
-        if (activeTab === 'export') renderExportTab();
+        if (openTab === 'export') renderExportTab();
       },
     });
   });
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => fitCanvasFrame()) : null;
-  ro?.observe(canvasZone);
+  ro?.observe(heroStage);
   window.addEventListener('resize', fitCanvasFrame);
 
   fitCanvasFrame();
   refreshTopChrome();
-  renderSheet();
 
   return {
     stage,
