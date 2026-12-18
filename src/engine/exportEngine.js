@@ -114,8 +114,9 @@ export async function exportVideoClip(stage, { hd = false, durationLimitSec = 6,
   const { width, height } = getExportDimensions(stage.getAspect(), hd);
   const fps = hd ? 60 : 30;
   const bitrate = hd ? 10_000_000 : 5_500_000;
-  const clipDuration = Math.max(1.5, Math.min(durationLimitSec, stage.getDuration()));
-  const captureBg = stage.getBackground();
+  const rawDur = stage.getDuration();
+  const clipDuration = durationLimitSec > 0 ? Math.max(1.5, Math.min(durationLimitSec, 12)) : Math.max(1.5, Math.min(8, rawDur));
+  const captureBg = stage.getBackground() === 'scene' ? 'green' : stage.getBackground();
 
   // Render onto an exact-dimension WebGL session while recording its MediaStream
   const session = stage.beginOfflineCapture(width, height, { transparent: false, captureBg });

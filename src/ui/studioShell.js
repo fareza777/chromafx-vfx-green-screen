@@ -1,5 +1,5 @@
 import { PRESET_CATEGORIES, filterPresets, getPresetById } from '../catalog/curatedPresets.js';
-import { ASPECT_RATIOS, BG_MODES, createChromaStage } from '../engine/chromaStage.js';
+import { ASPECT_RATIOS, BG_MODES, CAMERA_RIGS, createChromaStage } from '../engine/chromaStage.js';
 import { exportPngFrame, exportSpriteSheet, exportVideoClip } from '../engine/exportEngine.js';
 import { getState, updateState } from '../app/state.js';
 import { canClaimDailyReward, evaluateAchievements, recordCompletedExport } from '../app/rewards.js';
@@ -13,6 +13,32 @@ import {
   openSettingsModal,
   showToast,
 } from './modals.js';
+
+const CATEGORY_ICONS = {
+  fire: './gui/icon_cat_fire.png',
+  explosions: './gui/icon_cat_explosions.png',
+  lightning: './gui/icon_cat_lightning.png',
+  water: './gui/icon_cat_water.png',
+  smoke: './gui/icon_cat_smoke.png',
+  scifi: './gui/icon_cat_scifi.png',
+  particles: './gui/icon_cat_particles.png',
+};
+
+// Curated Dual-Layer Combo Secondary FX quick-picks (all audited clean IDs)
+const COMBO_LAYER_PICKS = [
+  { id: 70, tag: 'Sparks', label: 'Shower of Sparks' },
+  { id: 209, tag: 'Sparks', label: 'Anvil Sparks' },
+  { id: 1305, tag: 'Smoke', label: 'Dense Ground Smoke' },
+  { id: 425, tag: 'Ash', label: 'Volcanic Ash' },
+  { id: 4802, tag: 'EMP', label: 'EMP Shockwave' },
+  { id: 4789, tag: 'Electric', label: 'Electric Helix' },
+  { id: 693, tag: 'Stars', label: 'Stardust Burst' },
+  { id: 52, tag: 'Rain', label: 'Heavy Downpour' },
+  { id: 57, tag: 'Snow', label: 'Light Snowfall' },
+  { id: 101, tag: 'Wind', label: 'Wind Ribbons' },
+  { id: 134, tag: 'Action', label: 'Speed Lines' },
+  { id: 4517, tag: 'Sci-Fi', label: 'Energy Torus' },
+];
 
 const TINT_SWATCHES = [
   { label: 'Original', hex: '' },
@@ -32,43 +58,58 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     <div class="studio-shell">
       <header class="studio-topbar">
         <div class="brand-pill">
-          <img src="./icons/chromafx_logo.svg" alt="ChromaFX" />
+          <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
           <div class="brand-meta">
-            <span class="brand-name">ChromaFX</span>
+            <span class="brand-name">CHROMAFX</span>
             <span class="brand-active-fx" data-active-name>${initialPreset.title}</span>
           </div>
         </div>
         <div class="topbar-actions">
           <button type="button" class="credit-chip" data-open-pro title="HD Credits & Remove Ads"></button>
           <button type="button" class="icon-btn" data-open-rewards aria-label="Daily Rewards" title="Daily Rewards">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
             <span class="badge-dot" data-daily-dot style="display:none;"></span>
           </button>
           <button type="button" class="icon-btn" data-open-ach aria-label="Achievements" title="Achievements">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
           </button>
           <button type="button" class="icon-btn" data-open-settings aria-label="Settings" title="Settings">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
       </header>
 
       <main class="stage-well" data-stage-well>
-        <div class="stage-float-top">
+        <div class="stage-hud-top">
           <div class="seg-group" data-aspect-group>
             <button type="button" class="seg-btn" data-aspect="9:16">9:16</button>
             <button type="button" class="seg-btn" data-aspect="16:9">16:9</button>
             <button type="button" class="seg-btn" data-aspect="1:1">1:1</button>
           </div>
           <div class="stage-mini-tools">
-            <button type="button" class="stage-pill-btn" data-toggle-play aria-label="Play or Pause" title="Play / Pause">⏸</button>
-            <button type="button" class="stage-pill-btn" data-reset-cam aria-label="Reset Camera" title="Reset Camera">↺</button>
-            <button type="button" class="stage-pill-btn" data-toggle-fav aria-label="Favorite" title="Favorite">♥</button>
+            <button type="button" class="stage-pill-btn" data-replay-fx title="Replay / Trigger FX">⚡</button>
+            <button type="button" class="stage-pill-btn" data-toggle-guides title="Safe Frame Guides">⊞</button>
+            <button type="button" class="stage-pill-btn" data-toggle-play title="Play / Pause">⏸</button>
+            <button type="button" class="stage-pill-btn" data-toggle-fav title="Favorite">♥</button>
           </div>
         </div>
 
-        <div class="canvas-frame" data-canvas-frame>
-          <canvas data-vfx-canvas></canvas>
+        <div class="stage-canvas-zone" data-canvas-zone>
+          <div class="canvas-bezel-wrap">
+            <div class="canvas-bezel-overlay" aria-hidden="true"></div>
+            <div class="canvas-frame" data-canvas-frame>
+              <canvas data-vfx-canvas></canvas>
+              <div class="safe-guides-overlay" data-safe-guides>
+                <div class="safe-guides-crosshair"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-strip">
+          <span class="fps-pill" data-fps-pill>60 FPS</span>
+          <input type="range" class="baked-fader" min="0" max="1" step="0.004" value="0" data-timeline-scrub aria-label="Timeline scrubber" />
+          <span class="timeline-readout" data-time-readout>0.0 / 4.6s</span>
         </div>
 
         <div class="bg-switcher-bar" data-bg-bar>
@@ -84,13 +125,17 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
           <button type="button" class="bg-chip" data-bg="studio">
             <span class="bg-swatch studio"></span>Grid
           </button>
+          <button type="button" class="bg-chip" data-bg="scene">
+            <span class="bg-swatch scene"></span>Preview
+          </button>
         </div>
       </main>
 
-      <section class="bottom-sheet">
+      <section class="bottom-sheet baked-sheet">
         <div class="sheet-tabs" role="tablist">
           <button type="button" class="sheet-tab active" data-tab="presets">Presets</button>
-          <button type="button" class="sheet-tab" data-tab="customize">Customize</button>
+          <button type="button" class="sheet-tab" data-tab="customize">Studio</button>
+          <button type="button" class="sheet-tab" data-tab="combo">Combo</button>
           <button type="button" class="sheet-tab" data-tab="export">Export</button>
         </div>
         <div class="sheet-body" data-sheet-body></div>
@@ -98,15 +143,20 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     </div>
   `;
 
-  const stageWell = container.querySelector('[data-stage-well]');
+  const canvasZone = container.querySelector('[data-canvas-zone]');
   const canvasFrame = container.querySelector('[data-canvas-frame]');
   const canvas = container.querySelector('[data-vfx-canvas]');
+  const safeGuidesEl = container.querySelector('[data-safe-guides]');
   const sheetBody = container.querySelector('[data-sheet-body]');
   const activeNameEl = container.querySelector('[data-active-name]');
   const creditChip = container.querySelector('[data-open-pro]');
   const dailyDot = container.querySelector('[data-daily-dot]');
   const playBtn = container.querySelector('[data-toggle-play]');
+  const guidesBtn = container.querySelector('[data-toggle-guides]');
   const favBtn = container.querySelector('[data-toggle-fav]');
+  const timelineScrub = container.querySelector('[data-timeline-scrub]');
+  const timeReadout = container.querySelector('[data-time-readout]');
+  const fpsPill = container.querySelector('[data-fps-pill]');
 
   // Create live WebGL 2 Stage
   const stage = createChromaStage(canvas, initialPreset, {
@@ -116,6 +166,8 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     scale: 1,
     intensity: 1,
     cameraAngle: 0,
+    offsetX: 0,
+    offsetY: 0,
   });
   stage.setQuality(initialState.quality);
   stage.setBackground(initialState.bgMode);
@@ -127,24 +179,45 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   let browseMode = 'catalog'; // 'catalog' | 'favorites' | 'saved'
   let searchQuery = '';
   let exportHd = false;
+  let exportDurationSec = 0; // 0 = Full Loop, 3 = 3s, 5 = 5s
   let pngTransparent = true;
+  let guidesVisible = false;
+  let scrubbing = false;
   let exporting = false;
   let lastSavedExport = null;
 
+  stage.onTime((t, span) => {
+    if (!scrubbing && span > 0) {
+      timelineScrub.value = String(Math.min(1, t / span));
+    }
+    timeReadout.textContent = `${t.toFixed(1)} / ${span.toFixed(1)}s`;
+  });
+
+  let lastFpsPaint = 0;
+  stage.onFps((fps) => {
+    const now = performance.now();
+    if (now - lastFpsPaint > 450) {
+      lastFpsPaint = now;
+      fpsPill.textContent = `${Math.min(60, Math.max(15, fps))} FPS`;
+    }
+  });
+
   function fitCanvasFrame() {
-    const wellW = Math.max(120, stageWell.clientWidth - 20);
-    const wellH = Math.max(140, stageWell.clientHeight - 96);
+    const zoneW = Math.max(120, canvasZone.clientWidth - 26);
+    const zoneH = Math.max(115, canvasZone.clientHeight - 20);
     const ratio = (ASPECT_RATIOS[stage.getAspect()] || ASPECT_RATIOS['9:16']).ratio;
-    let w = wellW;
+    let w = zoneW;
     let h = w / ratio;
-    if (h > wellH) {
-      h = wellH;
+    if (h > zoneH) {
+      h = zoneH;
       w = h * ratio;
     }
     canvasFrame.style.width = `${Math.round(w)}px`;
     canvasFrame.style.height = `${Math.round(h)}px`;
-    const bgInfo = BG_MODES[stage.getBackground()] || BG_MODES.green;
-    canvasFrame.style.background = bgInfo.hex;
+    const bgMode = stage.getBackground();
+    const bgInfo = BG_MODES[bgMode] || BG_MODES.green;
+    canvasFrame.classList.toggle('scene-composite', Boolean(bgInfo.isSceneComposite));
+    canvasFrame.style.backgroundColor = bgInfo.isSceneComposite ? '#0b0e14' : bgInfo.hex;
     stage.resize();
   }
 
@@ -156,7 +229,9 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     dailyDot.style.display = canClaimDailyReward() ? 'block' : 'none';
 
     const cur = stage.getPreset();
-    activeNameEl.textContent = cur.title;
+    const sec = stage.getSecondaryPreset();
+    activeNameEl.textContent = sec ? `${cur.title} + ${sec.title}` : cur.title;
+
     const isFav = s.favoriteIds.includes(cur.id);
     favBtn.classList.toggle('fav-on', isFav);
     favBtn.textContent = isFav ? '♥' : '♡';
@@ -177,6 +252,8 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       scale: 1,
       intensity: 1,
       cameraAngle: 0,
+      offsetX: 0,
+      offsetY: 0,
     };
     stage.loadEffect(preset, params, true);
     if (customParams?.cameraAngle !== undefined) {
@@ -202,13 +279,12 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
     sheetBody.innerHTML = `
       <div class="preset-controls">
-        <div class="search-row">
-          <input type="search" class="search-input" data-search placeholder="Search 96 3D VFX (fire, spark, wave, rift…)" value="${searchQuery.replace(/"/g, '&quot;')}" />
-        </div>
+        <input type="search" class="search-input" data-search placeholder="Search 96 3D VFX (fire, lightning, rift…)" value="${searchQuery.replace(/"/g, '&quot;')}" />
         <div class="cat-strip">
           ${PRESET_CATEGORIES.map((c) => `
             <button type="button" class="cat-pill ${browseMode === 'catalog' && browseCategory === c.id ? 'active' : ''}" data-cat="${c.id}">
-              ${c.label}
+              ${CATEGORY_ICONS[c.id] ? `<img src="${CATEGORY_ICONS[c.id]}" alt="" />` : ''}
+              <span>${c.label}</span>
             </button>
           `).join('')}
           <button type="button" class="cat-pill ${browseMode === 'favorites' ? 'active' : ''}" data-mode="favorites">♥ Favs</button>
@@ -219,7 +295,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       ${browseMode === 'saved' ? renderSavedCustomCards(s.customPresets) : `
         <div class="preset-grid">
           ${list.length ? list.map((p) => `
-            <button type="button" class="preset-card ${p.id === curId ? 'active' : ''}" data-preset-id="${p.id}">
+            <button type="button" class="preset-card baked-card ${p.id === curId ? 'active' : ''}" data-preset-id="${p.id}">
               <div class="preset-card-head">
                 <span class="palette-dots">
                   ${p.colors.map((hex) => `<span class="palette-dot" style="background:${hex};"></span>`).join('')}
@@ -229,7 +305,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
               <span class="preset-title">${p.title}</span>
               <span class="preset-desc">${p.description}</span>
             </button>
-          `).join('') : `<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:18px 0;">No presets match your filter.</p>`}
+          `).join('') : `<p style="grid-column:1/-1;text-align:center;color:var(--text-muted);font-size:14.5px;padding:18px 0;">No presets match your filter.</p>`}
         </div>
       `}
     `;
@@ -283,14 +359,14 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
   function renderSavedCustomCards(items) {
     if (!items.length) {
-      return `<p class="justified" style="color:var(--text-muted);font-size:12.5px;padding:14px 4px;">No custom recipes saved yet. Open the Customize tab to tweak tint, speed, scale, and camera angle, then tap Save Custom.</p>`;
+      return `<p class="justified" style="color:var(--text-secondary);font-size:14.5px;padding:14px 6px;">No custom recipes saved yet. Open the Studio tab to tune tint, camera rig, speed, and scale, then tap Save Custom Recipe.</p>`;
     }
     return `
       <div class="preset-grid">
         ${items.map((item) => {
           const base = getPresetById(item.presetId);
           return `
-            <button type="button" class="preset-card" data-custom-uid="${item.uid}">
+            <button type="button" class="preset-card baked-card" data-custom-uid="${item.uid}">
               <div class="preset-card-head">
                 <span class="palette-dots">
                   <span class="palette-dot" style="background:${item.params.tintHex || base.colors[1]};"></span>
@@ -308,10 +384,23 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
   function renderCustomizeTab() {
     const p = stage.getParams();
+    const activeRig = stage.getCameraRig();
+    const orbiting = stage.isAutoOrbit();
+
     sheetBody.innerHTML = `
       <div class="custom-stack">
+        <div class="slider-row">
+          <div class="slider-head"><span>Camera Rig & 360° Orbit</span><span class="slider-val">${orbiting ? 'Auto-Orbit ON' : activeRig.toUpperCase()}</span></div>
+          <div class="rig-bar">
+            ${Object.entries(CAMERA_RIGS).map(([k, r]) => `
+              <button type="button" class="rig-btn ${activeRig === k && !orbiting ? 'active' : ''}" data-rig="${k}">${r.label}</button>
+            `).join('')}
+            <button type="button" class="rig-btn ${orbiting ? 'active' : ''}" data-toggle-orbit>360°</button>
+          </div>
+        </div>
+
         <div class="tint-row">
-          <span style="font-size:12px;font-weight:700;">Color Tint</span>
+          <span style="font-family:var(--font-display);font-size:14px;font-weight:800;">Color Tint</span>
           <div class="tint-swatches">
             ${TINT_SWATCHES.map((sw) => `
               <button
@@ -328,35 +417,55 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
         <div class="slider-row">
           <div class="slider-head"><span>Tint Strength</span><span class="slider-val" data-val-tint>${Math.round((p.tintStrength || 0) * 100)}%</span></div>
-          <input type="range" min="0" max="1" step="0.05" value="${p.tintStrength || 0}" data-slider="tintStrength" />
+          <input type="range" class="baked-fader" min="0" max="1" step="0.05" value="${p.tintStrength || 0}" data-slider="tintStrength" />
         </div>
 
         <div class="slider-row">
           <div class="slider-head"><span>Playback Speed</span><span class="slider-val" data-val-speed>${p.speed.toFixed(2)}×</span></div>
-          <input type="range" min="0.25" max="2.5" step="0.05" value="${p.speed}" data-slider="speed" />
+          <input type="range" class="baked-fader" min="0.25" max="2.5" step="0.05" value="${p.speed}" data-slider="speed" />
         </div>
 
         <div class="slider-row">
           <div class="slider-head"><span>Effect Scale</span><span class="slider-val" data-val-scale>${Math.round(p.scale * 100)}%</span></div>
-          <input type="range" min="0.45" max="2.0" step="0.05" value="${p.scale}" data-slider="scale" />
+          <input type="range" class="baked-fader" min="0.45" max="2.0" step="0.05" value="${p.scale}" data-slider="scale" />
         </div>
 
         <div class="slider-row">
           <div class="slider-head"><span>Glow Intensity</span><span class="slider-val" data-val-intensity>${Math.round(p.intensity * 100)}%</span></div>
-          <input type="range" min="0.4" max="1.9" step="0.05" value="${p.intensity}" data-slider="intensity" />
+          <input type="range" class="baked-fader" min="0.4" max="1.9" step="0.05" value="${p.intensity}" data-slider="intensity" />
         </div>
 
         <div class="slider-row">
           <div class="slider-head"><span>Camera Angle</span><span class="slider-val" data-val-angle>${Math.round(p.cameraAngle)}°</span></div>
-          <input type="range" min="-180" max="180" step="3" value="${p.cameraAngle}" data-slider="cameraAngle" />
+          <input type="range" class="baked-fader" min="-180" max="180" step="3" value="${p.cameraAngle}" data-slider="cameraAngle" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head"><span>Vertical Position (Y)</span><span class="slider-val" data-val-oy>${(p.offsetY || 0).toFixed(1)}</span></div>
+          <input type="range" class="baked-fader" min="-2.5" max="3.0" step="0.1" value="${p.offsetY || 0}" data-slider="offsetY" />
         </div>
 
         <div class="custom-actions">
-          <button type="button" class="btn-secondary" data-reset-custom>Reset</button>
-          <button type="button" class="btn-primary" data-save-custom>Save Custom Recipe</button>
+          <button type="button" class="baked-btn-secondary" data-reset-custom>Reset</button>
+          <button type="button" class="baked-btn-primary" data-save-custom>Save Recipe</button>
         </div>
       </div>
     `;
+
+    sheetBody.querySelectorAll('[data-rig]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playTactileClick();
+        stage.setAutoOrbit(false);
+        stage.applyCameraRig(btn.dataset.rig);
+        renderCustomizeTab();
+      });
+    });
+
+    sheetBody.querySelector('[data-toggle-orbit]').addEventListener('click', () => {
+      playTactileClick();
+      stage.setAutoOrbit(!stage.isAutoOrbit());
+      renderCustomizeTab();
+    });
 
     sheetBody.querySelectorAll('[data-tint]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -378,13 +487,15 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         if (key === 'scale') sheetBody.querySelector('[data-val-scale]').textContent = `${Math.round(val * 100)}%`;
         if (key === 'intensity') sheetBody.querySelector('[data-val-intensity]').textContent = `${Math.round(val * 100)}%`;
         if (key === 'cameraAngle') sheetBody.querySelector('[data-val-angle]').textContent = `${Math.round(val)}°`;
+        if (key === 'offsetY') sheetBody.querySelector('[data-val-oy]').textContent = val.toFixed(1);
       });
     });
 
     sheetBody.querySelector('[data-reset-custom]').addEventListener('click', () => {
       playTactileClick();
+      stage.setAutoOrbit(false);
       stage.resetCamera(0);
-      stage.updateParams({ tintHex: '', tintStrength: 0, speed: 1, scale: 1, intensity: 1, cameraAngle: 0 });
+      stage.updateParams({ tintHex: '', tintStrength: 0, speed: 1, scale: 1, intensity: 1, cameraAngle: 0, offsetX: 0, offsetY: 0 });
       renderCustomizeTab();
     });
 
@@ -409,6 +520,81 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     });
   }
 
+  function renderComboTab() {
+    const sec = stage.getSecondaryPreset();
+    const secScale = stage.getSecondaryScale();
+
+    sheetBody.innerHTML = `
+      <div class="custom-stack">
+        <div class="combo-banner">
+          <div style="min-width:0;">
+            <strong style="font-family:var(--font-display);font-size:15px;display:block;">Dual-Layer Combo FX</strong>
+            <span style="font-size:13px;color:var(--text-secondary);">
+              ${sec ? `Layer 2 Active: <strong>${sec.title}</strong>` : 'Stack a 2nd 3D VFX layer on top of your main effect!'}
+            </span>
+          </div>
+          ${sec ? `<button type="button" class="baked-btn-secondary" data-clear-layer style="min-height:38px;font-size:13px;">Clear</button>` : ''}
+        </div>
+
+        ${sec ? `
+          <div class="slider-row">
+            <div class="slider-head"><span>Layer 2 Scale</span><span class="slider-val" data-val-l2>${Math.round(secScale * 100)}%</span></div>
+            <input type="range" class="baked-fader" min="0.45" max="1.5" step="0.05" value="${secScale}" data-l2-scale />
+          </div>
+        ` : ''}
+
+        <div class="preset-grid">
+          ${COMBO_LAYER_PICKS.map((item) => {
+            const p = getPresetById(item.id);
+            const active = sec?.id === p.id;
+            return `
+              <button type="button" class="preset-card baked-card ${active ? 'active' : ''}" data-combo-id="${p.id}">
+                <div class="preset-card-head">
+                  <span class="palette-dots">
+                    ${p.colors.map((hex) => `<span class="palette-dot" style="background:${hex};"></span>`).join('')}
+                  </span>
+                  <span class="preset-tag">${item.tag}</span>
+                </div>
+                <span class="preset-title">${item.label}</span>
+                <span class="preset-desc">${active ? 'Active on Layer 2' : 'Tap to stack on Layer 2'}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    sheetBody.querySelector('[data-clear-layer]')?.addEventListener('click', () => {
+      playTactileClick();
+      stage.setSecondaryPreset(null);
+      refreshTopChrome();
+      renderComboTab();
+    });
+
+    sheetBody.querySelector('[data-l2-scale]')?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      sheetBody.querySelector('[data-val-l2]').textContent = `${Math.round(val * 100)}%`;
+      stage.setSecondaryPreset(stage.getSecondaryPreset(), val);
+    });
+
+    sheetBody.querySelectorAll('[data-combo-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playTactileClick('confirm');
+        triggerHaptic('light');
+        const picked = getPresetById(btn.dataset.comboId);
+        if (stage.getSecondaryPreset()?.id === picked.id) {
+          stage.setSecondaryPreset(null);
+          showToast('Secondary layer removed');
+        } else {
+          stage.setSecondaryPreset(picked, stage.getSecondaryScale());
+          showToast(`Stacked "${picked.title}" on Layer 2!`);
+        }
+        refreshTopChrome();
+        renderComboTab();
+      });
+    });
+  }
+
   async function ensureHdOrSpriteAccess(label) {
     if (isProUnlocked()) return true;
     const s = getState();
@@ -417,7 +603,6 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       refreshTopChrome();
       return true;
     }
-    // Opt-in Rewarded Ad when out of HD credits
     const ad = await showOptInRewardedAd();
     if (ad.rewarded) {
       showToast(`${label} unlocked via Rewarded Ad!`);
@@ -446,7 +631,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       const onProgress = (ratio, msg) => updateExportProgress(ratio, msg);
       let out;
       if (kind === 'video') {
-        out = await exportVideoClip(stage, { hd: exportHd, onProgress });
+        out = await exportVideoClip(stage, { hd: exportHd, durationLimitSec: exportDurationSec, onProgress });
       } else if (kind === 'png') {
         out = await exportPngFrame(stage, { hd: exportHd, transparent: pngTransparent, onProgress });
       } else {
@@ -457,7 +642,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       lastSavedExport = { ...saved, filename: out.filename, title: stage.getPreset().title };
 
       const newly = recordCompletedExport({
-        bgMode: stage.getBackground(),
+        bgMode: stage.getBackground() === 'scene' ? 'green' : stage.getBackground(),
         isSprite: kind === 'sprite',
       });
       refreshTopChrome();
@@ -468,7 +653,6 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         showToast(`Saved to ${saved.locationLabel}: ${out.filename}`, 3000);
       }
 
-      // Policy-compliant post-export interstitial (fair cooldown, never interrupts editing)
       await maybeShowPostExportInterstitial();
     } catch (err) {
       showToast(err?.message || 'Export failed. Try PNG or Lower GPU Quality.', 3400);
@@ -488,26 +672,39 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   function renderExportTab(initProgress = 0, initMsg = '') {
     const s = getState();
     const pro = isProUnlocked();
-    const bgLabel = (BG_MODES[stage.getBackground()] || BG_MODES.green).label;
+    const bgKey = stage.getBackground() === 'scene' ? 'green' : stage.getBackground();
+    const bgLabel = (BG_MODES[bgKey] || BG_MODES.green).label;
     const hdSub = pro ? 'Pro Unlimited' : s.hdCredits > 0 ? `Uses 1 HD Credit (${s.hdCredits} left)` : 'Opt-in Rewarded Ad';
 
     sheetBody.innerHTML = `
       <div class="export-stack">
         <div class="export-quality-row">
-          <button type="button" class="quality-card ${!exportHd ? 'active' : ''}" data-exp-qual="sd">
-            <strong>720p · 30fps Standard</strong>
-            <span>Free · Fast export (${stage.getAspect()})</span>
+          <button type="button" class="quality-card baked-card ${!exportHd ? 'active' : ''}" data-exp-qual="sd">
+            <strong>720p · 30fps</strong>
+            <span>Free (${stage.getAspect()})</span>
           </button>
-          <button type="button" class="quality-card ${exportHd ? 'active' : ''}" data-exp-qual="hd">
+          <button type="button" class="quality-card baked-card ${exportHd ? 'active' : ''}" data-exp-qual="hd">
             <strong>1080p · 60fps HD</strong>
             <span>${hdSub}</span>
           </button>
         </div>
 
-        <div class="setting-row" style="padding:7px 10px;">
+        <div class="setting-row" style="padding:8px 10px;">
           <div class="setting-label">
-            <strong style="font-size:12px;">PNG / Sprite Background</strong>
-            <span style="font-size:11px;">Transparent Alpha or current ${bgLabel} key</span>
+            <strong>Video Length</strong>
+            <span>Clip duration for MP4/WebM export</span>
+          </div>
+          <div class="pill-choice">
+            <button type="button" data-dur="3" class="${exportDurationSec === 3 ? 'active' : ''}">3s</button>
+            <button type="button" data-dur="5" class="${exportDurationSec === 5 ? 'active' : ''}">5s</button>
+            <button type="button" data-dur="0" class="${exportDurationSec === 0 ? 'active' : ''}">Loop</button>
+          </div>
+        </div>
+
+        <div class="setting-row" style="padding:8px 10px;">
+          <div class="setting-label">
+            <strong>PNG / Sheet Key</strong>
+            <span>Transparent Alpha or ${bgLabel} background</span>
           </div>
           <div class="pill-choice">
             <button type="button" data-png-alpha="yes" class="${pngTransparent ? 'active' : ''}">Alpha</button>
@@ -517,22 +714,22 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
 
         ${exporting ? `
           <div class="progress-box">
-            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-display);font-size:14px;font-weight:800;">
               <span data-exp-label>${initMsg || 'Exporting…'}</span>
             </div>
             <div class="progress-track"><div class="progress-fill" data-exp-fill style="width:${Math.round(initProgress * 100)}%;"></div></div>
           </div>
         ` : `
           <div class="export-btn-grid">
-            <button type="button" class="export-action-card primary" data-run-export="video">
+            <button type="button" class="export-action-card baked-btn-primary" data-run-export="video">
               <strong>Video Clip</strong>
               <span>MP4 / WebM</span>
             </button>
-            <button type="button" class="export-action-card" data-run-export="png">
+            <button type="button" class="export-action-card baked-btn-secondary" data-run-export="png">
               <strong>PNG Frame</strong>
               <span>${pngTransparent ? 'Alpha PNG' : `${bgLabel} PNG`}</span>
             </button>
-            <button type="button" class="export-action-card" data-run-export="sprite">
+            <button type="button" class="export-action-card baked-btn-gold" data-run-export="sprite">
               <strong>4×4 Sheet</strong>
               <span>16 Frames</span>
             </button>
@@ -540,12 +737,12 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
         `}
 
         ${lastSavedExport ? `
-          <div class="setting-row" style="border-color:var(--accent);background:var(--accent-soft);padding:8px 10px;">
+          <div class="setting-row" style="border-color:var(--accent);background:var(--accent-soft);padding:10px 12px;">
             <div class="setting-label" style="min-width:0;">
-              <strong style="font-size:12px;">Saved to ${lastSavedExport.locationLabel}</strong>
-              <span style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;">${lastSavedExport.filename}</span>
+              <strong>Saved to ${lastSavedExport.locationLabel}</strong>
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:205px;">${lastSavedExport.filename}</span>
             </div>
-            <button type="button" class="btn-primary" data-share-last style="height:32px;padding:0 12px;font-size:12px;">Share</button>
+            <button type="button" class="baked-btn-primary" data-share-last style="min-height:38px;font-size:13.5px;">Share</button>
           </div>
         ` : ''}
       </div>
@@ -555,6 +752,14 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
       btn.addEventListener('click', () => {
         playTactileClick();
         exportHd = btn.dataset.expQual === 'hd';
+        renderExportTab();
+      });
+    });
+
+    sheetBody.querySelectorAll('[data-dur]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playTactileClick();
+        exportDurationSec = Number(btn.dataset.dur);
         renderExportTab();
       });
     });
@@ -587,10 +792,24 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     });
     if (activeTab === 'presets') renderPresetsTab();
     else if (activeTab === 'customize') renderCustomizeTab();
+    else if (activeTab === 'combo') renderComboTab();
     else renderExportTab();
   }
 
-  // Event bindings
+  // Timeline Scrubber Events
+  timelineScrub.addEventListener('pointerdown', () => {
+    scrubbing = true;
+    stage.setPlaying(false);
+    playBtn.textContent = '▶';
+  });
+  timelineScrub.addEventListener('input', () => {
+    stage.scrubTo(Number(timelineScrub.value));
+  });
+  timelineScrub.addEventListener('pointerup', () => {
+    scrubbing = false;
+  });
+
+  // Top & Floating Stage Controls
   container.querySelectorAll('[data-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       playTactileClick();
@@ -625,18 +844,25 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
     });
   });
 
+  container.querySelector('[data-replay-fx]').addEventListener('click', () => {
+    playTactileClick('confirm');
+    triggerHaptic('light');
+    stage.triggerReplay();
+    playBtn.textContent = '⏸';
+  });
+
+  guidesBtn.addEventListener('click', () => {
+    playTactileClick();
+    guidesVisible = !guidesVisible;
+    guidesBtn.classList.toggle('active', guidesVisible);
+    safeGuidesEl.classList.toggle('visible', guidesVisible);
+  });
+
   playBtn.addEventListener('click', () => {
     playTactileClick();
     const next = !stage.isPlaying();
     stage.setPlaying(next);
     playBtn.textContent = next ? '⏸' : '▶';
-  });
-
-  container.querySelector('[data-reset-cam]').addEventListener('click', () => {
-    playTactileClick();
-    stage.resetCamera(0);
-    stage.updateParams({ cameraAngle: 0 });
-    if (activeTab === 'customize') renderCustomizeTab();
   });
 
   favBtn.addEventListener('click', () => {
@@ -693,7 +919,7 @@ export function mountStudio(container, { onThemeChange, onReplayOnboarding }) {
   });
 
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => fitCanvasFrame()) : null;
-  ro?.observe(stageWell);
+  ro?.observe(canvasZone);
   window.addEventListener('resize', fitCanvasFrame);
 
   fitCanvasFrame();

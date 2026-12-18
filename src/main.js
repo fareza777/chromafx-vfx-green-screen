@@ -1,3 +1,11 @@
+import '@fontsource/outfit/600.css';
+import '@fontsource/outfit/700.css';
+import '@fontsource/outfit/800.css';
+import '@fontsource/outfit/900.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+
 import './styles/tokens.css';
 import './styles/studio.css';
 
@@ -17,11 +25,11 @@ function applyTheme(theme) {
   const resolved = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0F17' : '#F3F6FA');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#080C13' : '#DBE3EE');
 
   if (Capacitor.isNativePlatform()) {
     StatusBar.setStyle({ style: resolved === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: resolved === 'dark' ? '#0B0F17' : '#F3F6FA' }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: resolved === 'dark' ? '#080C13' : '#DBE3EE' }).catch(() => {});
   }
 }
 
@@ -30,7 +38,6 @@ async function boot() {
   const state = await loadState();
   applyTheme(state.theme);
 
-  // Compute offline return credits BEFORE refreshing lastActiveAt
   const offlineInfo = state.onboardingDone ? computeOfflineReward(Date.now()) : { eligible: false };
 
   if (Capacitor.isNativePlatform()) {
@@ -46,7 +53,7 @@ async function boot() {
     updateState({ onboardingDone: true, lastActiveAt: Date.now() }, true);
   }
 
-  // Mount 1-screen Mobile Studio
+  // Mount 1-screen Tactile Hardware Studio
   const studio = mountStudio(root, {
     onThemeChange: applyTheme,
     onReplayOnboarding: () => showOnboarding(root),
@@ -66,7 +73,6 @@ async function boot() {
     saveTouchTimestamp();
   }
 
-  // Reliable save timestamp on lifecycle pause / background
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveTouchTimestamp();
   });

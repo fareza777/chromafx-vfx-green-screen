@@ -1,6 +1,6 @@
 /**
  * Dual Sequential Splash Screens (Standar F7 Developer):
- * 1) ChromaFX (VFX Green Screen: 3D Overlay) brand splash
+ * 1) ChromaFX (VFX Green Screen: 3D Overlay) featuring bespoke 3D titanium-spark emblem
  * 2) F7 Developer official silent animated ident on solid #07060C background
  */
 export function runDualSplash(container) {
@@ -82,11 +82,11 @@ export function runDualSplash(container) {
       timerId = setTimeout(finishAll, 5000);
     }
 
-    // Splash 1: ChromaFX
+    // Splash 1: ChromaFX with bespoke 3D studio hero emblem
     overlay.innerHTML = `
       <div class="splash-chroma-wrap">
         <div class="splash-logo-ring">
-          <img src="./icons/chromafx_logo.svg" alt="ChromaFX" />
+          <img src="./gui/chromafx_hero_icon.jpg" alt="ChromaFX" />
         </div>
         <h1 class="splash-brand-title">ChromaFX</h1>
         <p class="splash-brand-sub">VFX Green Screen · 3D Overlay</p>
@@ -99,6 +99,6 @@ export function runDualSplash(container) {
       else finishAll();
     });
 
-    timerId = setTimeout(showSplash2F7, 1550);
+    timerId = setTimeout(showSplash2F7, 1650);
   });
 }
