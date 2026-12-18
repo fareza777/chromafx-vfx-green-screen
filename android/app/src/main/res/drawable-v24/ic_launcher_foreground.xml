@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Chroma Key Viewport Framing Brackets -->
+    <path
+        android:pathData="M27,38V30C27,28.3 28.3,27 30,27H38"
+        android:strokeWidth="3.2"
+        android:strokeColor="#00FF6A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M70,27H78C79.7,27 81,28.3 81,30V38"
+        android:strokeWidth="3.2"
+        android:strokeColor="#00D9A5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M81,70V78C81,79.7 79.7,81 78,81H70"
+        android:strokeWidth="3.2"
+        android:strokeColor="#0095FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M38,81H30C28.3,81 27,79.7 27,78V70"
+        android:strokeWidth="3.2"
+        android:strokeColor="#00D9A5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 3D Isometric Prism Hexagon -->
+    <path
+        android:fillColor="#2600FF6A"
+        android:pathData="M54,30 L74,41.5 L74,66.5 L54,78 L34,66.5 L34,41.5 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#00FF6A" />
+
+    <!-- Minimalist 3D VFX Kinetic Spark Star -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M54,33 L58.8,49.2 L75,54 L58.8,58.8 L54,75 L49.2,58.8 L33,54 L49.2,49.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,48 A6,6 0 1,1 53.99,48 Z" />
+
+    <!-- Micro Sparks -->
+    <path
+        android:fillColor="#00FF6A"
+        android:pathData="M70,38 A2,2 0 1,1 69.99,38 Z" />
+    <path
+        android:fillColor="#4DA6FF"
+        android:pathData="M38,70 A1.8,1.8 0 1,1 37.99,70 Z" />
+</vector>

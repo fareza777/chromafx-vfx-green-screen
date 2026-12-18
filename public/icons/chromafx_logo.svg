@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C1418"/>
+      <stop offset="55%" stop-color="#091D1A"/>
+      <stop offset="100%" stop-color="#070C12"/>
+    </linearGradient>
+    <linearGradient id="chromaRing" x1="92" y1="88" x2="420" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF6A"/>
+      <stop offset="50%" stop-color="#00D9A5"/>
+      <stop offset="100%" stop-color="#007BFF"/>
+    </linearGradient>
+    <linearGradient id="prismFace" x1="160" y1="120" x2="360" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00FF66" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#009E57" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="32%" stop-color="#FFF0B8"/>
+      <stop offset="68%" stop-color="#FF9E2C" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#00FF66" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sparkGrad" x1="256" y1="112" x2="256" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#FFE699"/>
+      <stop offset="100%" stop-color="#FF9429"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Squircle Studio Canvas -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Subtle Studio Key Grid -->
+  <g stroke="#00FF6A" stroke-opacity="0.08" stroke-width="2">
+    <line x1="128" y1="72" x2="128" y2="440"/>
+    <line x1="256" y1="72" x2="256" y2="440"/>
+    <line x1="384" y1="72" x2="384" y2="440"/>
+    <line x1="72" y1="128" x2="440" y2="128"/>
+    <line x1="72" y1="256" x2="440" y2="256"/>
+    <line x1="72" y1="384" x2="440" y2="384"/>
+  </g>
+
+  <!-- Chroma Key Framing Brackets (3D Viewport corners) -->
+  <g stroke="url(#chromaRing)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 170V128C108 117 117 108 128 108H170"/>
+    <path d="M342 108H384C395 108 404 117 404 128V170"/>
+    <path d="M404 342V384C404 395 395 404 384 404H342"/>
+    <path d="M170 404H128C117 404 108 395 108 384V342"/>
+  </g>
+
+  <!-- Layered 3D Isometric Chroma Cube / Prism -->
+  <polygon points="256,122 372,188 372,324 256,390 140,324 140,188" fill="url(#prismFace)" fill-opacity="0.18" stroke="url(#chromaRing)" stroke-width="5"/>
+  <polyline points="140,188 256,256 372,188" stroke="#00FF7B" stroke-opacity="0.45" stroke-width="4"/>
+  <line x1="256" y1="256" x2="256" y2="390" stroke="#00FF7B" stroke-opacity="0.45" stroke-width="4"/>
+
+  <!-- Energy Glow Aura -->
+  <circle cx="256" cy="256" r="118" fill="url(#coreGlow)"/>
+
+  <!-- Minimalist 3D VFX Kinetic Spark Star -->
+  <path d="M256 130 L282 228 L382 256 L282 284 L256 382 L230 284 L130 256 L230 228 Z" fill="url(#sparkGrad)"/>
+  <circle cx="256" cy="256" r="24" fill="#FFFFFF"/>
+
+  <!-- Micro Floating Sparks -->
+  <circle cx="344" cy="168" r="8" fill="#00FF6A"/>
+  <circle cx="164" cy="346" r="7" fill="#4DA6FF"/>
+  <circle cx="352" cy="334" r="6" fill="#FFD166"/>
+  <circle cx="174" cy="176" r="5" fill="#FFFFFF" fill-opacity="0.85"/>
+</svg>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VFX Green Screen: 3D Overlay</string>
+    <string name="title_activity_main">VFX Green Screen: 3D Overlay</string>
+    <string name="package_name">com.f7developer.chromafx</string>
+    <string name="custom_url_scheme">com.f7developer.chromafx</string>
+</resources>
